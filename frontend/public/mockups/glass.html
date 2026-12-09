@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DesPM — Liquid Glass</title>
+<style>
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text: #f5f5f7; --sec: rgba(235,235,245,.64); --ter: rgba(235,235,245,.38);
+  --red: #ff453a; --orange: #ff9f0a; --yellow: #ffd60a; --green: #30d158; --teal: #64d2ff;
+  --acc: #0a84ff; --acc-ink: #fff; --acc-glow: rgba(10,132,255,.4);
+  --glass: rgba(70,74,86,.36); --glass-strong: rgba(60,64,76,.58); --edge: rgba(255,255,255,.24); --edge-low: rgba(255,255,255,.06);
+  --group: rgba(255,255,255,.07); --sep: rgba(255,255,255,.1); --term: rgba(0,0,0,.34);
+  --base: #0b0d11; --w1: #323a46; --w2: #262e38; --w3: #3a3a44;
+  --wall: radial-gradient(1200px 800px at 10% 6%, var(--w1) 0%, transparent 62%), radial-gradient(1000px 700px at 94% 16%, var(--w2) 0%, transparent 60%), radial-gradient(1100px 900px at 58% 108%, var(--w3) 0%, transparent 62%), var(--base);
+  --spring: cubic-bezier(.3, 1.45, .5, 1);
+}
+[data-theme=light] {
+  --text: #1d1d1f; --sec: rgba(60,60,67,.68); --ter: rgba(60,60,67,.38);
+  --red: #ff3b30; --orange: #ff9500; --yellow: #d9a900; --green: #24a148; --teal: #1f8fc9;
+  --glass: rgba(255,255,255,.5); --glass-strong: rgba(255,255,255,.74); --edge: rgba(255,255,255,.95); --edge-low: rgba(255,255,255,.45);
+  --group: rgba(255,255,255,.62); --sep: rgba(60,60,67,.12); --term: rgba(20,24,34,.88);
+  --base: #eceff3; --w1: #cfd6e0; --w2: #dde3ea; --w3: #e3dfe6;
+}
+* { box-sizing: border-box; margin: 0; }
+button { font: inherit; color: inherit; }
+body { font: 15px/1.4 var(--font); color: var(--text); background: var(--wall); background-attachment: fixed; min-height: 100vh; -webkit-font-smoothing: antialiased; letter-spacing: -.011em; overflow-x: hidden; user-select: none; -webkit-user-select: none; }
+.glass { position: relative; background: linear-gradient(135deg, rgba(255,255,255,.1), rgba(255,255,255,.02) 42%, transparent), var(--glass); backdrop-filter: blur(34px) saturate(190%) brightness(1.04); -webkit-backdrop-filter: blur(34px) saturate(190%) brightness(1.04);
+  border: 1px solid var(--edge-low); box-shadow: inset 0 1px 0 var(--edge), inset 0 -1px 0 var(--edge-low), inset 1px 0 0 var(--edge-low), 0 14px 44px rgba(0,0,0,.3), 0 2px 6px rgba(0,0,0,.18); }
+[data-theme=light] .glass { box-shadow: inset 0 1px 0 var(--edge), inset 0 -1px 0 var(--edge-low), 0 10px 34px rgba(40,50,80,.14), 0 1px 3px rgba(40,50,80,.08); }
+
+.app { max-width: 1320px; margin: 0 auto; padding: 20px 24px 0; display: flex; flex-direction: column; gap: 14px; }
+.tool { border-radius: 99px; padding: 8px 10px 8px 24px; display: flex; align-items: center; gap: 10px; }
+.tool .t { font-weight: 600; font-size: 17px; letter-spacing: -.02em; }
+.tool .t small { color: var(--sec); font-weight: 500; font-size: 13px; margin-left: 10px; }
+.sp { flex: 1; }
+.pill { all: unset; box-sizing: border-box; cursor: pointer; padding: 8px 16px; border-radius: 99px; font-weight: 500; font-size: 14px; background: var(--group); box-shadow: inset 0 1px 0 var(--edge-low); white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; transition: transform .35s var(--spring), background .2s, filter .2s; }
+.pill:hover { filter: brightness(1.15); }
+.pill:active { transform: scale(.93); filter: brightness(1.3); transition-duration: .12s; }
+.pill.acc { background: var(--acc); color: var(--acc-ink); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 4px 16px var(--acc-glow); }
+.pill.round { width: 38px; height: 38px; padding: 0; justify-content: center; }
+.swatch { width: 14px; height: 14px; border-radius: 50%; background: var(--acc); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+
+.stage { position: relative; height: max(580px, calc(100vh - 212px)); margin-bottom: 120px; }
+.view { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.view.active { pointer-events: auto; z-index: 1; }
+.view .glass { opacity: 0; transform: translateX(calc(var(--out, 1) * 40px)) scale(.97); transition: opacity .22s ease, transform .3s ease; }
+.view.active .glass { opacity: 1; transform: none; transition: opacity .45s ease calc(var(--i, 0) * 55ms), transform .7s var(--spring) calc(var(--i, 0) * 55ms); }
+.view.reset .glass { transition: none !important; }
+
+.dash { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); gap: 14px; height: 100%; }
+.kpis { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.w { border-radius: 26px; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.w small { font-size: 13px; color: var(--sec); font-weight: 500; display: block; }
+.w b { display: block; font-size: 34px; font-weight: 700; letter-spacing: -.04em; line-height: 1.1; }
+.w .ico { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--c); color: #fff; font-weight: 700; font-size: 15px; flex: none; }
+.ring { width: 52px; height: 52px; border-radius: 50%; background: conic-gradient(var(--green) 0 22%, rgba(255,255,255,.14) 0); display: grid; place-items: center; flex: none; }
+.ring::after { content: "22%"; width: 40px; height: 40px; border-radius: 50%; background: var(--glass-strong); display: grid; place-items: center; font-size: 11px; font-weight: 600; box-shadow: inset 0 1px 0 var(--edge-low); }
+.panel { border-radius: 28px; padding: 16px 12px 12px; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.panel > h2 { font-size: 18px; letter-spacing: -.025em; font-weight: 700; padding: 0 10px 10px; display: flex; justify-content: space-between; align-items: center; flex: none; }
+.panel > h2 span { font-size: 13px; color: var(--sec); font-weight: 500; }
+.scroll { overflow: auto; min-height: 0; flex: 1; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
+.risks { grid-row: 2 / 4; }
+.grp { background: var(--group); border-radius: 20px; overflow: hidden; }
+.it { display: grid; grid-template-columns: 12px 1fr auto; gap: 14px; padding: 13px 16px; align-items: center; border-bottom: 1px solid var(--sep); }
+.it:last-child { border: 0; } .it:hover { background: rgba(255,255,255,.05); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent); align-self: start; margin-top: 7px; }
+.it h3 { font-size: 15.5px; font-weight: 600; letter-spacing: -.02em; }
+.it .m { color: var(--sec); font-size: 13px; }
+.it .why { font-size: 13px; margin-top: 3px; } .it .why span { color: var(--c); font-weight: 600; margin-right: 4px; }
+.it .rec { margin-top: 5px; font-size: 13px; color: var(--teal); }
+.it .a { display: flex; gap: 8px; align-items: center; }
+.k1 { --c: var(--red); } .k2 { --c: var(--orange); } .k3 { --c: var(--yellow); }
+.right-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 0; }
+.ld { display: grid; grid-template-columns: 1fr 40px; gap: 4px 10px; padding: 8px 14px; border-bottom: 1px solid var(--sep); align-items: center; font-size: 13.5px; }
+.ld:last-child { border: 0; }
+.ld .tr { grid-column: 1 / -1; height: 5px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; } .ld .tr i { display: block; height: 100%; border-radius: 99px; background: var(--c); }
+.ld span:nth-of-type(2) { text-align: right; color: var(--sec); font-variant-numeric: tabular-nums; }
+.prod svg { width: 100%; flex: 1; min-height: 0; display: block; color: var(--text); }
+.prod p { color: var(--sec); font-size: 12.5px; padding: 2px 8px 0; }
+.chip { font-size: 12px !important; font-weight: 600 !important; background: var(--group); border-radius: 99px; padding: 2px 10px; }
+.live { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--sec); font-weight: 500; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 1.8s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(48,209,88,.6); } 70%, 100% { box-shadow: 0 0 0 8px rgba(48,209,88,0); } }
+.screen { background: var(--term); border-radius: 18px; padding: 12px 14px; flex: 1; min-height: 0; overflow: hidden; font: 12px/1.65 var(--mono); color: #d7d9e0; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), inset 0 8px 24px rgba(0,0,0,.25); display: flex; flex-direction: column; justify-content: flex-end; }
+.ln { display: flex; gap: 10px; white-space: nowrap; animation: lnin .35s ease-out; }
+@keyframes lnin { from { opacity: 0; transform: translateY(6px); } }
+.ln > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ln time { color: rgba(215,217,224,.42); flex: none; } .ln .lv { font-weight: 600; width: 38px; flex: none; }
+.ln .INFO { color: var(--teal); } .ln .WARN { color: var(--orange); } .ln .CRIT { color: var(--red); }
+.prompt { color: var(--green); } .cur { display: inline-block; width: 8px; height: 14px; background: #d7d9e0; vertical-align: -3px; animation: blink 1.1s steps(2) infinite; } @keyframes blink { 50% { opacity: 0; } }
+
+.full { height: 100%; }
+.graph { position: relative; }
+.node { position: absolute; width: 172px; height: 78px; border-radius: 20px; padding: 10px 14px; background: var(--group); border: 1.5px solid color-mix(in srgb, var(--c) 70%, transparent); box-shadow: 0 0 22px color-mix(in srgb, var(--c) 22%, transparent); }
+.node b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.2; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.node small { color: var(--sec); font-size: 12px; display: block; margin: 2px 0 6px; }
+.node .bar { height: 4px; background: rgba(255,255,255,.14); border-radius: 9px; overflow: hidden; } .node .bar i { display: block; height: 100%; background: var(--c); }
+.edges { position: absolute; inset: 0; pointer-events: none; } .edges path { stroke: var(--ter); stroke-width: 1.5; fill: none; }
+.gantt { position: relative; min-width: max-content; }
+.grow { display: flex; height: 42px; align-items: center; border-bottom: 1px solid var(--sep); }
+.glabel { position: sticky; left: 0; z-index: 2; width: 210px; flex: none; padding: 0 14px; font-weight: 500; background: color-mix(in srgb, var(--base) 92%, #fff 4%); height: 100%; display: flex; align-items: center; font-size: 13.5px; }
+.gcells { position: relative; height: 100%; }
+.gb { position: absolute; top: 9px; height: 24px; border-radius: 9px; background: var(--c); font-size: 11.5px; font-weight: 600; padding: 0 9px; display: flex; align-items: center; color: #fff; overflow: hidden; white-space: nowrap; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+.gb.dim { opacity: .5; }
+.gh { display: flex; position: sticky; top: 0; z-index: 3; background: color-mix(in srgb, var(--base) 92%, #fff 4%); }
+.gh .d { flex: none; width: 30px; text-align: center; font-size: 11px; color: var(--sec); padding: 8px 0; } .gh .d.we { color: var(--ter); } .gh .d.td { color: var(--acc); font-weight: 700; }
+.today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--acc); box-shadow: 0 0 12px var(--acc-glow); z-index: 1; }
+table.t { width: 100%; border-collapse: separate; border-spacing: 5px; font-size: 14px; }
+table.t th { font-weight: 600; color: var(--sec); font-size: 12.5px; text-align: center; padding: 6px; } table.t th:first-child, table.t td:first-child { text-align: left; }
+table.t td { padding: 9px 8px; border-radius: 10px; background: var(--group); text-align: center; font-variant-numeric: tabular-nums; }
+table.t td:first-child { background: none; font-weight: 500; }
+table.t td.l1 { background: rgba(48,209,88,.2); } table.t td.l2 { background: rgba(255,159,10,.24); } table.t td.l3 { background: rgba(255,69,58,.32); font-weight: 700; }
+table.r { width: 100%; border-collapse: collapse; font-size: 14px; } table.r th { text-align: left; color: var(--sec); font-weight: 600; font-size: 12.5px; padding: 8px 14px; }
+table.r td { padding: 11px 14px; border-top: 1px solid var(--sep); vertical-align: top; } table.r td:first-child { font-weight: 700; width: 56px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--c); }
+.cols2 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; height: 100%; }
+
+.tabbar { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 20; border-radius: 99px; padding: 6px; display: flex; touch-action: none; cursor: pointer; --h: 62px; background: linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.02)), rgba(30,32,40,.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 rgba(255,255,255,.08), 0 18px 50px rgba(0,0,0,.45), 0 2px 8px rgba(0,0,0,.3); }
+[data-theme=light] .tabbar { background: linear-gradient(180deg, rgba(255,255,255,.8), rgba(255,255,255,.5)); }
+.tabbar [data-item] { all: unset; position: relative; z-index: 1; width: 104px; height: var(--h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--sec); cursor: pointer; border-radius: 99px; transition: color .25s; -webkit-tap-highlight-color: transparent; }
+.tabbar [data-item][hidden] { display: none; }
+.tabbar svg { width: 26px; height: 26px; fill: currentColor; transition: transform .45s var(--spring); }
+.tabbar [data-item].on, .tabbar [data-item].hot { color: var(--acc); }
+.tabbar.pressed [data-item].hot svg { transform: scale(1.15); }
+.lens { position: absolute; z-index: 3; left: 6px; top: 6px; height: var(--h); border-radius: 99px; pointer-events: none; will-change: transform, width;
+  background: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.07)); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(255,255,255,.1), 0 6px 18px rgba(0,0,0,.28);
+  transition: background .25s, box-shadow .25s; }
+[data-theme=light] .lens { background: linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.18)); box-shadow: inset 0 1px 0 #fff, 0 6px 18px rgba(40,50,80,.2); }
+.lens.drag { transition: width .45s var(--spring), background .25s, box-shadow .25s; }
+.pressed .lens { background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.03)); box-shadow: inset 0 1.5px 0 rgba(255,255,255,.8), inset 0 -1.5px 0 rgba(255,255,255,.25), inset 0 0 22px rgba(255,255,255,.14), 0 14px 34px rgba(0,0,0,.45);
+  backdrop-filter: url(#lensfx) saturate(1.7) brightness(1.15); -webkit-backdrop-filter: url(#lensfx) saturate(1.7) brightness(1.15); }
+.seg { position: relative; display: inline-flex; padding: 3px; border-radius: 99px; background: rgba(0,0,0,.24); box-shadow: inset 0 1px 2px rgba(0,0,0,.3); touch-action: none; --h: 32px; }
+[data-theme=light] .seg { background: rgba(120,120,128,.16); }
+.seg [data-item] { all: unset; position: relative; z-index: 1; padding: 0 16px; height: var(--h); display: flex; align-items: center; font-weight: 500; font-size: 14px; color: var(--sec); cursor: pointer; border-radius: 99px; transition: color .25s; }
+.seg [data-item].on { color: var(--text); }
+.seg .lens { left: 3px; top: 3px; background: var(--glass-strong); box-shadow: inset 0 1px 0 var(--edge), 0 2px 8px rgba(0,0,0,.28); z-index: 0; }
+.seg.pressed .lens { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: inset 0 1px 0 var(--edge), 0 8px 22px rgba(0,0,0,.4); background: color-mix(in srgb, var(--glass-strong) 80%, #fff 8%); }
+body[data-role=designer] .mgr { display: none !important; }
+.pop { position: fixed; z-index: 30; border-radius: 26px; padding: 14px; display: none; flex-direction: column; gap: 10px; width: 300px; transform-origin: top right; }
+.pop.open { display: flex; animation: popin .45s var(--spring); }
+@keyframes popin { from { opacity: 0; transform: scale(.85); } }
+.pop h4 { font-size: 13px; color: var(--sec); font-weight: 600; padding: 0 4px; }
+.sw { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 6px; }
+.sw button { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; color: var(--sec); }
+.sw button i { width: 40px; height: 40px; border-radius: 50%; background: var(--c); display: block; box-shadow: inset 0 1.5px 0 rgba(255,255,255,.45), inset 0 -2px 4px rgba(0,0,0,.18); transition: transform .35s var(--spring); position: relative; }
+.sw button:active i { transform: scale(.88); }
+.sw button.on i { box-shadow: inset 0 1.5px 0 rgba(255,255,255,.45), 0 0 0 3px var(--base), 0 0 0 5px var(--c); }
+@media (max-width: 1000px) { .dash { grid-template-columns: 1fr; grid-template-rows: auto; height: auto; } .risks { grid-row: auto; } .kpis { grid-template-columns: 1fr 1fr; } .stage { height: auto; min-height: 900px; } .tabbar [data-item] { width: 72px; } }
+</style>
+</head>
+<body data-role="manager">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="lensfx" x="0" y="0" width="104" height="62" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="0.5" result="b"/>
+    <feImage id="lensmap" x="0" y="0" width="104" height="62" preserveAspectRatio="none" result="map"/>
+    <feDisplacementMap in="b" in2="map" scale="46" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<div class="app">
+  <header class="glass tool" style="opacity:1;transform:none">
+    <span class="t">Шкаф-купе «Модерн»<small>срок проекта 8 января</small></span>
+    <div class="sp"></div>
+    <div class="seg" id="role"><div class="lens"></div><button data-item class="on">Руководитель</button><button data-item>Конструктор</button></div>
+    <button class="pill round" id="accBtn" title="Цвет акцента"><i class="swatch"></i></button>
+    <button class="pill round" id="themeBtn" title="Тема">◐</button>
+    <button class="pill acc mgr">Пересчитать риски</button>
+  </header>
+
+  <main class="stage" id="stage">
+    <section class="view active" data-view="dash"><div class="dash">
+      <div class="kpis">
+        <div class="glass w"><div><small>Завершено</small><b>2 <span style="font-size:17px;color:var(--sec);font-weight:500">из 9</span></b></div><div class="ring"></div></div>
+        <div class="glass w" style="--c:var(--red)"><div><small>Критических</small><b style="color:var(--red)">1</b></div><div class="ico">!</div></div>
+        <div class="glass w" style="--c:var(--orange)"><div><small>Высокий риск</small><b style="color:var(--orange)">2</b></div><div class="ico">▲</div></div>
+        <div class="glass w" style="--c:var(--yellow)"><div><small>Без исполнителя</small><b>2</b></div><div class="ico" style="color:#3a2e00">?</div></div>
+      </div>
+      <section class="glass panel risks"><h2>Требуют решения <span>4 задачи</span></h2><div class="scroll"><div class="grp">
+        <div class="it k1"><div class="dot"></div><div><h3>3D-модель</h3><div class="m">Громов К. И. · срок 7 декабря · 48 ч</div><div class="why"><span>R1</span>Срок истёк 2 дня назад<br><span>R2</span>Исполнитель перегружен на 140%</div><div class="rec">Переназначить на Соколова А. В. (загрузка 0%)</div></div><div class="a"><button class="pill acc mgr">Применить</button><button class="pill">Открыть</button></div></div>
+        <div class="it k2"><div class="dot"></div><div><h3>Спецификация и подбор фурнитуры</h3><div class="m">Миронова Е. Д. · срок 11 декабря · 12 ч</div><div class="why"><span>R4</span>Предшественник просрочен: 3D-модель</div></div><div class="a"><button class="pill">Открыть</button></div></div>
+        <div class="it k2"><div class="dot"></div><div><h3>Сборочные чертежи</h3><div class="m">Громов К. И. · срок 21 декабря · 40 ч</div><div class="why"><span>R2</span>Перегрузка 140%  <span>R4</span>Каскадный риск</div><div class="rec">Переназначить на Соколова А. В. (загрузка 0%)</div></div><div class="a"><button class="pill acc mgr">Применить</button><button class="pill">Открыть</button></div></div>
+        <div class="it k3"><div class="dot"></div><div><h3>Карта раскроя</h3><div class="m">Не назначен · срок 17 декабря · 16 ч</div><div class="why"><span>R5</span>Старт через 3 дня, исполнителя нет</div><div class="rec">Назначить Белову Н. С. (загрузка 0%)</div></div><div class="a"><button class="pill acc mgr">Применить</button><button class="pill">Открыть</button></div></div>
+      </div></div></section>
+      <section class="glass panel"><h2>Журнал событий <span class="live"><i></i>СППР онлайн</span></h2><div class="screen" id="screen"></div></section>
+      <div class="right-bottom">
+        <section class="glass panel prod"><h2>Изделие <span class="chip">2400×2200×600</span></h2>
+          <svg viewBox="0 0 300 210" fill="none" stroke="currentColor" stroke-width="1.2" preserveAspectRatio="xMidYMid meet">
+            <rect x="30" y="16" width="230" height="150" rx="3" stroke-opacity=".75"/>
+            <rect x="34" y="20" width="74" height="142" rx="2" fill="var(--green)" fill-opacity=".18" stroke="var(--green)"/>
+            <rect x="112" y="20" width="74" height="142" rx="2" fill="var(--acc)" fill-opacity=".2" stroke="var(--acc)"/>
+            <rect x="190" y="20" width="66" height="142" rx="2" stroke-dasharray="3 3" stroke-opacity=".5"/>
+            <path d="M104 80v22M116 80v22M182 80v22M194 80v22" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>
+            <path d="M30 184h230M30 178v12M260 178v12M274 16v150M268 16h12M268 166h12" stroke="var(--orange)"/>
+            <text x="145" y="204" text-anchor="middle" fill="var(--orange)" stroke="none" font-size="10" font-family="ui-monospace,monospace">2400</text>
+            <text x="290" y="94" fill="var(--orange)" stroke="none" font-size="10" font-family="ui-monospace,monospace" transform="rotate(90 290 94)" text-anchor="middle">2200</text>
+          </svg><p>Двери: 1 готова, 2 в работе, 3 не начата</p></section>
+        <section class="glass panel"><h2>Загрузка <span>2 недели</span></h2><div class="scroll"><div class="grp">
+          <div class="ld" style="--c:var(--red)"><span>Громов К. И.</span><span>140%</span><div class="tr"><i style="width:100%"></i></div></div>
+          <div class="ld" style="--c:var(--orange)"><span>Миронова Е. Д.</span><span>62%</span><div class="tr"><i style="width:62%"></i></div></div>
+          <div class="ld" style="--c:var(--green)"><span>Орлова Т. П.</span><span>40%</span><div class="tr"><i style="width:40%"></i></div></div>
+          <div class="ld" style="--c:var(--green)"><span>Соколов А. В.</span><span>8%</span><div class="tr"><i style="width:8%"></i></div></div>
+          <div class="ld" style="--c:var(--green)"><span>Белова Н. С.</span><span>0%</span><div class="tr"><i style="width:0%"></i></div></div>
+        </div></div></section>
+      </div>
+    </div></section>
+
+    <section class="view" data-view="graph"><section class="glass panel full"><h2>Граф процедур <span>клик по узлу открывает карточку</span></h2><div class="scroll" id="graphScroll"><div class="graph" id="graph"></div></div></section></section>
+    <section class="view" data-view="gantt"><section class="glass panel full"><h2>Диаграмма Ганта <span>линия акцента: сегодня</span></h2><div class="scroll"><div class="gantt" id="gantt"></div></div></section></section>
+    <section class="view" data-view="load"><div class="cols2">
+      <section class="glass panel"><h2>Загрузка по неделям <span>% от ёмкости</span></h2><div class="scroll"><table class="t" id="heat"></table></div></section>
+      <section class="glass panel"><h2>Ближайшие 2 недели <span>норма 100%</span></h2><div class="scroll"><div class="grp" id="loadList"></div></div></section>
+    </div></section>
+    <section class="view" data-view="rules"><section class="glass panel full"><h2>Правила СППР <span>10 продукционных правил</span></h2><div class="scroll"><table class="r" id="rules"></table></div></section></section>
+  </main>
+</div>
+
+<nav class="glass tabbar" id="tabbar" role="tablist" aria-label="Разделы">
+  <button data-item data-view="dash" class="on" role="tab"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2.4"/><rect x="13" y="3" width="8" height="8" rx="2.4"/><rect x="3" y="13" width="8" height="8" rx="2.4"/><rect x="13" y="13" width="8" height="8" rx="2.4"/></svg>Панель</button>
+  <button data-item data-view="graph" role="tab"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="6" r="3"/><circle cx="18.5" cy="12" r="3"/><circle cx="5.5" cy="18" r="3"/><path d="M8 6.8h4.5a3 3 0 0 1 3 3v.7M8 17.2h4.5a3 3 0 0 0 3-3v-.7" stroke="currentColor" stroke-width="2" fill="none"/></svg>Граф</button>
+  <button data-item data-view="gantt" role="tab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="11" height="4.4" rx="2.2"/><rect x="8" y="10" width="13" height="4.4" rx="2.2"/><rect x="5" y="16" width="9" height="4.4" rx="2.2"/></svg>Гант</button>
+  <button data-item data-view="load" class="mgr" role="tab"><svg viewBox="0 0 24 24"><rect x="3.5" y="11" width="4.6" height="9" rx="1.8"/><rect x="9.7" y="4" width="4.6" height="16" rx="1.8"/><rect x="15.9" y="8" width="4.6" height="12" rx="1.8"/></svg>Загрузка</button>
+  <button data-item data-view="rules" class="mgr" role="tab"><svg viewBox="0 0 24 24"><path d="M6 2.5h8.5L20 8v11.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2zm8 1.8V9h4.7zM8 13h8v1.8H8zm0 3.6h8v1.8H8z"/></svg>СППР</button>
+  <div class="lens" id="tabLens"></div>
+</nav>
+
+<div class="glass pop" id="accPop"><h4>Цвет акцента</h4><div class="sw" id="sw"></div></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const root = document.documentElement;
+const SPRING = 'cubic-bezier(.3,1.45,.5,1)';
+
+// ---------- линза: пружинная физика, общий компонент для таб-бара и переключателя роли ----------
+function lensGroup(box, { press = 1.2, onSelect }) {
+  const lens = $('.lens', box);
+  const items = () => [...box.querySelectorAll('[data-item]')].filter((b) => !b.hidden);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let idx = 0, committed = 0, pressed = false, drag = false, startX = 0;
+  const st = { x: 0, vx: 0, tx: 0, w: 0, vw: 0, tw: 0, s: 1, vs: 0, ts: 1, raf: 0, last: 0 };
+
+  const geom = (el) => {
+    const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+    return { x: r.left - b.left - box.clientLeft - lens.offsetLeft, w: r.width };
+  };
+  const centerOf = (el) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+  const nearest = (cx) => {
+    let best = 0, bd = Infinity;
+    items().forEach((el, i) => { const d = Math.abs(centerOf(el) - cx); if (d < bd) { bd = d; best = i; } });
+    return best;
+  };
+
+  const draw = () => {
+    const k = 0.3 * (1 - Math.exp(-Math.abs(st.vx) / 1200));
+    lens.style.width = st.w + 'px';
+    lens.style.transform = `translate3d(${st.x}px,0,0) scale(${st.s * (1 + k)},${st.s * (1 - k * 0.7)})`;
+  };
+  const jump = () => { Object.assign(st, { x: st.tx, w: st.tw, s: st.ts, vx: 0, vw: 0, vs: 0 }); draw(); };
+  const step = (now) => {
+    const dt = Math.min((now - st.last) / 1000, 1 / 30) || 1 / 60;
+    st.last = now;
+    const kx = drag ? 900 : 300, cx = drag ? 58 : 22;
+    st.vx += (-kx * (st.x - st.tx) - cx * st.vx) * dt; st.x += st.vx * dt;
+    st.vw += (-420 * (st.w - st.tw) - 26 * st.vw) * dt; st.w += st.vw * dt;
+    st.vs += (-520 * (st.s - st.ts) - 30 * st.vs) * dt; st.s += st.vs * dt;
+    const settled = Math.abs(st.x - st.tx) < 0.05 && Math.abs(st.vx) < 0.5 && Math.abs(st.w - st.tw) < 0.05 && Math.abs(st.vw) < 0.5 && Math.abs(st.s - st.ts) < 0.001 && Math.abs(st.vs) < 0.01;
+    if (settled) { jump(); st.raf = 0; } else { draw(); st.raf = requestAnimationFrame(step); }
+  };
+  const go = () => {
+    if (reduce) { jump(); return; }
+    if (!st.raf) { st.last = performance.now(); st.raf = requestAnimationFrame(step); }
+  };
+  const aim = (i, instant) => {
+    const g = geom(items()[i]);
+    st.tx = g.x; st.tw = g.w;
+    if (instant) jump(); else go();
+  };
+
+  const mark = (cx) => { const i = nearest(cx); items().forEach((el, k) => el.classList.toggle('hot', pressed && k === i)); return i; };
+  const clear = () => items().forEach((el) => el.classList.remove('hot'));
+  const select = (i, silent) => {
+    items().forEach((el, k) => el.classList.toggle('on', k === i));
+    const changed = i !== committed;
+    idx = i; committed = i; aim(i);
+    if (changed && !silent) onSelect(items()[i], i);
+  };
+
+  box.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    try { box.setPointerCapture(e.pointerId); } catch {}
+    pressed = true; drag = false; startX = e.clientX;
+    box.classList.add('pressed');
+    idx = mark(e.clientX); aim(idx); st.ts = press; go();
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!pressed) return;
+    if (!drag && Math.abs(e.clientX - startX) < 4) return;
+    drag = true;
+    const b = box.getBoundingClientRect(), list = items();
+    const first = geom(list[0]).x, last = geom(list[list.length - 1]).x;
+    const x = e.clientX - b.left - box.clientLeft - lens.offsetLeft - st.tw / 2;
+    st.tx = Math.min(Math.max(x, first - 6), last + 6);
+    mark(e.clientX); go();
+  });
+  const end = (e) => {
+    if (!pressed) return;
+    const i = nearest(e.clientX);
+    pressed = false; drag = false; st.ts = 1;
+    box.classList.remove('pressed'); clear();
+    select(i);
+    go();
+  };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+  items().forEach((el) => el.addEventListener('click', (e) => { if (e.detail === 0) select(items().indexOf(el)); }));
+  addEventListener('resize', () => aim(idx, true));
+  aim(0, true);
+  return { select: (i) => select(i, true), refresh: () => { idx = Math.min(idx, items().length - 1); aim(idx); }, current: () => idx, items };
+}
+
+// ---------- карта преломления для линзы ----------
+function buildLensMap(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const ctx = c.getContext('2d'); const img = ctx.createImageData(w, h);
+  const r = h / 2, S = 46, bezel = 11;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const px = x - w / 2 + 0.5, py = y - h / 2 + 0.5;
+    const qx = Math.abs(px) - (w / 2 - r), qy = Math.abs(py) - (h / 2 - r);
+    const ox = Math.max(qx, 0), oy = Math.max(qy, 0);
+    const d = Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - r;
+    const inside = -d;
+    let dx = -0.11 * px, dy = -0.11 * py;
+    if (inside >= 0 && inside < bezel) {
+      const t = 1 - inside / bezel, mag = 8 * t * t;
+      let nx = ox ? Math.sign(px) * ox : 0, ny = oy ? Math.sign(py) * oy : 0;
+      if (!ox && !oy) { if (qx > qy) nx = Math.sign(px); else ny = Math.sign(py); }
+      const len = Math.hypot(nx, ny) || 1;
+      dx -= (nx / len) * mag; dy -= (ny / len) * mag;
+    }
+    const o = (y * w + x) * 4;
+    img.data[o] = Math.max(0, Math.min(255, 128 + (dx / S) * 255));
+    img.data[o + 1] = Math.max(0, Math.min(255, 128 + (dy / S) * 255));
+    img.data[o + 2] = 128; img.data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c.toDataURL();
+}
+
+// ---------- вкладки с анимацией ----------
+const views = [...document.querySelectorAll('.view')];
+views.forEach((v) => v.querySelectorAll('.glass').forEach((g, i) => g.style.setProperty('--i', i)));
+let current = 'dash';
+const order = ['dash', 'graph', 'gantt', 'load', 'rules'];
+function showView(name) {
+  if (name === current) return;
+  const dir = order.indexOf(name) > order.indexOf(current) ? 1 : -1;
+  const out = $(`.view[data-view="${current}"]`), inc = $(`.view[data-view="${name}"]`);
+  out.style.setProperty('--out', -dir); out.classList.remove('active');
+  inc.classList.add('reset'); inc.style.setProperty('--out', dir); void inc.offsetWidth; inc.classList.remove('reset');
+  inc.classList.add('active'); current = name;
+  inc.querySelectorAll('.scroll').forEach((s) => { s.scrollTop = 0; });
+}
+const tabbar = $('#tabbar');
+const tabs = lensGroup(tabbar, { press: 1.22, onSelect: (el) => showView(el.dataset.view) });
+
+// переключатель роли
+const roleBox = $('#role');
+const roleLens = lensGroup(roleBox, { press: 1.1, onSelect: (el, i) => {
+  document.body.dataset.role = i === 1 ? 'designer' : 'manager';
+  tabs.refresh();
+  if (i === 1 && ['load', 'rules'].includes(current)) { tabs.select(0); showView('dash'); }
+  requestAnimationFrame(() => tabs.refresh());
+} });
+const syncTabs = () => { tabbar.querySelectorAll('.mgr').forEach((b) => { b.hidden = document.body.dataset.role === 'designer'; }); tabs.refresh(); };
+new MutationObserver(syncTabs).observe(document.body, { attributes: true, attributeFilter: ['data-role'] });
+
+// карта линзы по размеру кнопки таб-бара
+const sample = tabbar.querySelector('[data-item]').getBoundingClientRect();
+const lw = Math.round(sample.width), lh = Math.round(sample.height);
+const flt = $('#lensfx'), fi = $('#lensmap');
+flt.setAttribute('width', lw); flt.setAttribute('height', lh); fi.setAttribute('width', lw); fi.setAttribute('height', lh);
+fi.setAttribute('href', buildLensMap(lw, lh));
+
+// ---------- акцент как в iOS ----------
+const accents = [['Синий', '#0a84ff', '#fff'], ['Фиолетовый', '#bf5af2', '#fff'], ['Розовый', '#ff375f', '#fff'], ['Красный', '#ff453a', '#fff'], ['Оранжевый', '#ff9f0a', '#fff'], ['Жёлтый', '#ffd60a', '#231b00'], ['Зелёный', '#30d158', '#fff'], ['Графит', '#98989d', '#fff']];
+const sw = $('#sw');
+const setAccent = (hex, ink) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  root.style.setProperty('--acc', hex); root.style.setProperty('--acc-ink', ink); root.style.setProperty('--acc-glow', `rgba(${r},${g},${b},.42)`);
+  [...sw.children].forEach((el) => el.classList.toggle('on', el.dataset.hex === hex));
+};
+accents.forEach(([name, hex, ink]) => {
+  const b = document.createElement('button'); b.dataset.hex = hex; b.style.setProperty('--c', hex);
+  const i = document.createElement('i'); const s = document.createElement('span'); s.textContent = name;
+  b.append(i, s); b.onclick = () => setAccent(hex, ink); sw.append(b);
+});
+setAccent('#0a84ff', '#fff');
+const pop = $('#accPop'), accBtn = $('#accBtn');
+accBtn.onclick = (e) => { e.stopPropagation(); const r = accBtn.getBoundingClientRect(); pop.style.top = r.bottom + 10 + 'px'; pop.style.left = Math.min(r.right - 300 + 20, innerWidth - 320) + 'px'; pop.classList.toggle('open'); };
+document.addEventListener('pointerdown', (e) => { if (!pop.contains(e.target) && e.target !== accBtn && !accBtn.contains(e.target)) pop.classList.remove('open'); });
+$('#themeBtn').onclick = () => { root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light'; };
+
+// ---------- данные и рендер вкладок ----------
+const day = 86400000, today0 = new Date(); today0.setHours(0, 0, 0, 0);
+const dateOf = (o) => new Date(today0.getTime() + o * day);
+const fmt = (o) => { const d = dateOf(o); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0'); };
+const T = [
+  { id: 1, n: 'Замеры и ТЗ', who: 'Миронова Е. Д.', s: -21, e: -17, p: 100, lv: 'none', dep: [] },
+  { id: 2, n: 'Эскиз и компоновка', who: 'Соколов А. В.', s: -17, e: -10, p: 100, lv: 'none', dep: [1] },
+  { id: 3, n: '3D-модель', who: 'Громов К. И.', s: -10, e: -2, p: 50, lv: 'crit', dep: [2] },
+  { id: 4, n: 'Спецификация, фурнитура', who: 'Миронова Е. Д.', s: -3, e: 2, p: 30, lv: 'high', dep: [3] },
+  { id: 5, n: 'Карта раскроя', who: 'Не назначен', s: 3, e: 8, p: 0, lv: 'med', dep: [4] },
+  { id: 6, n: 'Сборочные чертежи', who: 'Громов К. И.', s: 3, e: 12, p: 0, lv: 'high', dep: [3, 4] },
+  { id: 7, n: 'Нормоконтроль', who: 'Орлова Т. П.', s: 12, e: 15, p: 0, lv: 'none', dep: [5, 6] },
+  { id: 8, n: 'Согласование', who: 'Соколов А. В.', s: 15, e: 20, p: 0, lv: 'none', dep: [7] },
+  { id: 9, n: 'Выдача в производство', who: 'Не назначен', s: 20, e: 24, p: 0, lv: 'none', dep: [8] }
+];
+const col = { crit: 'var(--red)', high: 'var(--orange)', med: 'var(--yellow)', none: 'var(--green)' };
+
+(function graph() {
+  const depth = {}; const d = (t) => depth[t.id] ?? (depth[t.id] = t.dep.length ? 1 + Math.max(...t.dep.map((k) => d(T[k - 1]))) : 0);
+  const rows = {}; const pos = {};
+  T.forEach((t) => { const c = d(t); const r = (rows[c] = (rows[c] ?? -1) + 1); pos[t.id] = { x: 20 + c * 220, y: 24 + r * 108 }; });
+  const g = $('#graph'); const maxX = Math.max(...Object.values(pos).map((p) => p.x)) + 210;
+  g.style.width = maxX + 'px'; g.style.height = '300px';
+  const ns = 'http://www.w3.org/2000/svg'; const svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'edges'); svg.setAttribute('width', maxX); svg.setAttribute('height', 300);
+  T.forEach((t) => t.dep.forEach((k) => { const a = pos[k], b = pos[t.id]; const p = document.createElementNS(ns, 'path'); const x1 = a.x + 172, y1 = a.y + 39, x2 = b.x, y2 = b.y + 39; p.setAttribute('d', `M${x1} ${y1} C${x1 + 24} ${y1},${x2 - 24} ${y2},${x2} ${y2}`); svg.append(p); }));
+  g.append(svg);
+  T.forEach((t) => { const n = document.createElement('div'); n.className = 'node'; n.style.cssText = `left:${pos[t.id].x}px;top:${pos[t.id].y}px;--c:${col[t.lv]}`;
+    n.innerHTML = `<b>${t.n}</b><small>${t.who} · до ${fmt(t.e)}</small><div class="bar"><i style="width:${t.p}%"></i></div>`; g.append(n); });
+})();
+
+(function gantt() {
+  const from = -14, to = 28, cw = 30; const g = $('#gantt'); const head = document.createElement('div'); head.className = 'gh';
+  const sp = document.createElement('div'); sp.style.cssText = 'width:210px;flex:none;position:sticky;left:0'; head.append(sp);
+  for (let o = from; o <= to; o++) { const dd = dateOf(o); const c = document.createElement('div'); c.className = 'd' + ([0, 6].includes(dd.getDay()) ? ' we' : '') + (o === 0 ? ' td' : ''); c.textContent = dd.getDate(); head.append(c); }
+  g.append(head);
+  T.forEach((t) => { const r = document.createElement('div'); r.className = 'grow'; const l = document.createElement('div'); l.className = 'glabel'; l.textContent = t.n;
+    const cells = document.createElement('div'); cells.className = 'gcells'; cells.style.width = (to - from + 1) * cw + 'px';
+    if (t.e >= from) {
+      const s0 = Math.max(t.s, from);
+      const b = document.createElement('div'); b.className = 'gb' + (t.lv === 'none' && t.p === 100 ? ' dim' : ''); b.style.cssText = `left:${(s0 - from) * cw}px;width:${(t.e - s0 + 1) * cw - 4}px;--c:${col[t.lv]}`;
+      b.textContent = t.p + '% · ' + (t.who.startsWith('Не ') ? 'без исполнителя' : t.who.split(' ')[0]);
+      cells.append(b);
+    }
+    r.append(l, cells); g.append(r); });
+  const tl = document.createElement('div'); tl.className = 'today'; tl.style.left = 210 + (0 - from) * cw + cw / 2 + 'px'; g.append(tl);
+})();
+
+(function load() {
+  const weeks = [fmt(-((today0.getDay() + 6) % 7))]; for (let i = 1; i < 6; i++) weeks.push(fmt(-((today0.getDay() + 6) % 7) + i * 7));
+  const rows = [['Соколов А. В.', [0, 0, 38, 8, 15, 0]], ['Миронова Е. Д.', [25, 0, 17, 43, 0, 0]], ['Громов К. И.', [60, 203, 17, 0, 0, 0]], ['Белова Н. С.', [0, 0, 0, 0, 0, 0]], ['Левин Д. А.', [0, 0, 0, 0, 0, 13]], ['Орлова Т. П.', [0, 0, 40, 0, 40, 0]]];
+  const cls = (v) => (v > 100 ? 'l3' : v > 55 ? 'l2' : v > 0 ? 'l1' : '');
+  $('#heat').innerHTML = `<tr><th></th>${weeks.map((w) => `<th>${w}</th>`).join('')}</tr>` + rows.map(([n, v]) => `<tr><td>${n}</td>${v.map((x) => `<td class="${cls(x)}">${x}%</td>`).join('')}</tr>`).join('');
+  const list = [['Громов К. И.', 140, 'var(--red)'], ['Миронова Е. Д.', 62, 'var(--orange)'], ['Орлова Т. П.', 40, 'var(--green)'], ['Соколов А. В.', 8, 'var(--green)'], ['Белова Н. С.', 0, 'var(--green)'], ['Левин Д. А.', 0, 'var(--green)']];
+  $('#loadList').innerHTML = list.map(([n, v, c]) => `<div class="ld" style="--c:${c}"><span>${n}</span><span>${v}%</span><div class="tr"><i style="width:${Math.min(v, 100)}%"></i></div></div>`).join('');
+})();
+
+(function rules() {
+  const R = [['R1', 'Просрочка', 'срок прошёл И статус ≠ «готово»', 'Критический', 'var(--red)'], ['R2', 'Перегрузка исполнителя', 'загрузка за 2 недели > 100%', 'Высокий', 'var(--orange)'], ['R3', 'Высокая загрузка при малом запасе', 'загрузка > 85% И запас времени < 20%', 'Высокий', 'var(--orange)'], ['R4', 'Каскадный риск', 'хотя бы один предшественник просрочен', 'Высокий', 'var(--orange)'], ['R5', 'Нет исполнителя перед стартом', 'не назначен И до старта ≤ 3 дней', 'Средний', 'var(--yellow)'], ['R6', 'Несоответствие квалификации', 'у исполнителя нет нужной квалификации', 'Высокий', 'var(--orange)'], ['R7', 'Повторные возвраты', 'возвращалась на доработку ≥ 2 раз', 'Высокий', 'var(--orange)'], ['R8', 'Рекомендация по назначению', 'риск по R1/R2/R3/R6 И есть свободный коллега с квалификацией', 'Совет', 'var(--teal)'], ['R9', 'Застой', '«в работе» И нет обновлений > 3 дней', 'Средний', 'var(--yellow)'], ['R10', 'Частые переносы срока', 'срок переносился более 2 раз', 'Средний', 'var(--yellow)']];
+  $('#rules').innerHTML = '<tr><th>№</th><th>Правило</th><th>ЕСЛИ</th><th>ТО</th></tr>' + R.map(([i, n, c, l, k]) => `<tr><td>${i}</td><td>${n}</td><td>${c}</td><td><span class="tag" style="--c:${k}">${l}</span></td></tr>`).join('');
+})();
+
+// ---------- терминал событий ----------
+const screen = $('#screen');
+const pad = (n) => String(n).padStart(2, '0'); const stamp = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const events = [['INFO', 'Расчёт рисков завершён: 4 записи за 12 мс'], ['CRIT', 'R1 «3D-модель» просрочена на 2 дн.'], ['WARN', 'R2 Громов К. И. перегружен: 140% ёмкости'], ['INFO', 'R8 рекомендация: «3D-модель» → Соколов А. В. (0%)'], ['WARN', 'R4 «Сборочные чертежи» зависят от просроченной задачи'], ['INFO', 'Миронова Е. Д. обновила «Спецификация»: 30 → 35%'], ['WARN', 'R9 «3D-модель»: нет обновлений 5 дн.'], ['INFO', 'Соколов А. В. зафиксировал решение по «Эскиз и компоновка»'], ['INFO', 'Белова Н. С. свободна: рекомендована для «Карта раскроя»'], ['WARN', 'R5 «Карта раскроя»: старт через 3 дн., исполнителя нет'], ['INFO', 'Орлова Т. П.: нормоконтроль запланирован'], ['INFO', 'Загрузка пересчитана: Громов 140%, Миронова 62%']];
+const cursor = document.createElement('div'); cursor.innerHTML = '<span class="prompt">despm@sppr</span> <span style="opacity:.5">~</span> <span class="cur"></span>'; screen.append(cursor);
+const add = (ev, when) => { const line = document.createElement('div'); line.className = 'ln'; const t = document.createElement('time'); t.textContent = stamp(when); const lv = document.createElement('span'); lv.className = 'lv ' + ev[0]; lv.textContent = ev[0]; const m = document.createElement('span'); m.textContent = ev[1]; line.append(t, lv, m); screen.insertBefore(line, cursor); while (screen.querySelectorAll('.ln').length > 14) screen.querySelector('.ln').remove(); };
+events.slice(0, 8).forEach((ev, i) => add(ev, new Date(Date.now() - (8 - i) * 4000)));
+let k = 8; const tick = () => { add(events[k++ % events.length], new Date()); setTimeout(tick, 1800 + Math.random() * 2200); }; setTimeout(tick, 2000);
+</script>
+</body>
+</html>

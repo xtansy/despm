@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Макет 4 — Blueprint</title>
+<style>
+:root {
+  --bg: #0a1424; --grid: rgba(86,156,214,.09); --grid2: rgba(86,156,214,.18); --ink: #cfe6ff; --muted: #6f8fb0; --line: #2a4a70;
+  --cyan: #4cc9f0; --amber: #ffb703; --red: #ff5d73; --green: #52e5a3; --panel: rgba(12,28,50,.82);
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+[data-theme=light] {
+  --bg: #eef4fb; --grid: rgba(30,90,160,.08); --grid2: rgba(30,90,160,.16); --ink: #0d2a4a; --muted: #55708e; --line: #8fb0d3;
+  --cyan: #0a79b0; --amber: #c27b00; --red: #d62f4a; --green: #12905f; --panel: rgba(255,255,255,.85);
+}
+* { box-sizing: border-box; margin: 0; }
+body { font: 13.5px/1.55 var(--sans); color: var(--ink); background-color: var(--bg);
+  background-image: linear-gradient(var(--grid2) 1px, transparent 1px), linear-gradient(90deg, var(--grid2) 1px, transparent 1px), linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; min-height: 100vh; padding: 22px; }
+.sheet { max-width: 1260px; margin: 0 auto; border: 2px solid var(--line); background: color-mix(in srgb, var(--bg) 70%, transparent); position: relative; padding: 18px; }
+.sheet::before, .sheet::after { content: ""; position: absolute; width: 14px; height: 14px; border: 2px solid var(--cyan); }
+.sheet::before { top: -8px; left: -8px; border-right: 0; border-bottom: 0; } .sheet::after { bottom: -8px; right: -8px; border-left: 0; border-top: 0; }
+.mono { font-family: var(--mono); }
+header { display: flex; align-items: center; gap: 18px; border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+.logo { font: 700 20px var(--mono); letter-spacing: .04em; color: var(--cyan); }
+.logo small { display: block; font-size: 10px; color: var(--muted); letter-spacing: .14em; font-weight: 400; }
+nav { display: flex; margin-left: 10px; }
+nav a { font: 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; padding: 8px 14px; color: var(--muted); text-decoration: none; border: 1px solid transparent; }
+nav a.on { color: var(--cyan); border-color: var(--cyan); background: rgba(76,201,240,.08); }
+.sp { flex: 1; }
+.sel, .tg { font: 12px var(--mono); color: var(--ink); background: var(--panel); border: 1px solid var(--line); padding: 7px 12px; cursor: pointer; }
+.seg { display: inline-flex; border: 1px solid var(--line); }
+.seg button { font: 12px var(--mono); background: none; border: 0; color: var(--muted); padding: 7px 12px; cursor: pointer; }
+.seg .on { background: var(--cyan); color: #04121f; font-weight: 700; }
+.title { display: flex; align-items: baseline; justify-content: space-between; margin: 20px 0 14px; }
+.title h1 { font: 600 22px var(--mono); letter-spacing: .02em; }
+.title span { font: 12px var(--mono); color: var(--muted); }
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; border: 1px solid var(--line); }
+.kpi { padding: 12px 16px; border-right: 1px solid var(--line); background: var(--panel); position: relative; }
+.kpi:last-child { border: 0; }
+.kpi small { font: 10.5px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .12em; }
+.kpi b { display: block; font: 600 34px var(--mono); line-height: 1.2; }
+.kpi::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--w, 30%); background: var(--c, var(--cyan)); }
+.main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+.box { border: 1px solid var(--line); background: var(--panel); }
+.box h2 { font: 11px var(--mono); text-transform: uppercase; letter-spacing: .14em; color: var(--cyan); padding: 9px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+.box h2 span { color: var(--muted); }
+.t { display: grid; grid-template-columns: 46px 1fr auto; gap: 12px; padding: 12px 14px; border-bottom: 1px dashed var(--line); align-items: start; }
+.t:last-child { border: 0; }
+.id { font: 600 12px var(--mono); padding: 3px 0; text-align: center; border: 1px solid var(--c); color: var(--c); }
+.c1 { --c: var(--red); } .c2 { --c: var(--amber); } .c3 { --c: #e9d758; }
+.t b { font-size: 14.5px; }
+.t .m { font: 12px var(--mono); color: var(--muted); margin: 2px 0 5px; }
+.t .f { font: 12px var(--mono); color: var(--ink); opacity: .85; }
+.t .f i { font-style: normal; color: var(--c); margin-right: 6px; }
+.t .r { font: 12px var(--mono); color: var(--green); margin-top: 4px; }
+.act { display: flex; flex-direction: column; gap: 6px; }
+.act button { font: 11.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 7px 12px; background: transparent; color: var(--cyan); border: 1px solid var(--cyan); cursor: pointer; }
+.act button.p { background: var(--cyan); color: #04121f; font-weight: 700; }
+.load { padding: 12px 14px; }
+.lr { display: grid; grid-template-columns: 92px 1fr 44px; gap: 10px; align-items: center; font: 12px var(--mono); margin-bottom: 9px; }
+.lr .tr { height: 12px; border: 1px solid var(--line); position: relative; background: repeating-linear-gradient(90deg, transparent 0 9px, var(--grid2) 9px 10px); }
+.lr .tr i { position: absolute; inset: 0 auto 0 0; background: var(--c); opacity: .85; }
+.lr .tr::after { content: ""; position: absolute; left: 71%; top: -3px; bottom: -3px; border-left: 1px dashed var(--amber); }
+.lr span:last-child { text-align: right; color: var(--muted); }
+.dr { height: 150px; margin: 4px 14px 14px; position: relative; border: 1px solid var(--line); }
+.dr svg { width: 100%; height: 100%; display: block; }
+.stamp { margin: 14px 0 0 auto; width: 440px; border: 2px solid var(--line); display: grid; grid-template-columns: 1.6fr 1fr 1fr; font: 11px var(--mono); }
+.stamp div { padding: 6px 10px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.stamp div:nth-child(3n) { border-right: 0; } .stamp div:nth-last-child(-n+3) { border-bottom: 0; }
+.stamp small { display: block; color: var(--muted); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; }
+@media (max-width: 980px) { .main, .kpis { grid-template-columns: 1fr; } nav { display: none; } .stamp { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <div class="logo">DESPM<small>УПРАВЛЕНИЕ ПРОЕКТИРОВАНИЕМ</small></div>
+    <nav><a class="on" href="#">Панель</a><a href="#">Граф</a><a href="#">Гант</a><a href="#">Загрузка</a><a href="#">СППР</a></nav>
+    <div class="sp"></div>
+    <div class="sel">ШКАФ-КУПЕ «МОДЕРН» ▾</div>
+    <div class="seg"><button class="on">РУКОВОДИТЕЛЬ</button><button>КОНСТРУКТОР</button></div>
+    <button class="tg" data-toggle>ТЕМА</button>
+  </header>
+
+  <div class="title"><h1>// ЗАДАЧИ ПОД УГРОЗОЙ СРЫВА</h1><span>ЛИСТ 1 · ПРОЕКТ №1 · 9 ПРОЦЕДУР</span></div>
+
+  <section class="kpis">
+    <div class="kpi" style="--w:100%"><small>Задач</small><b>09</b></div>
+    <div class="kpi" style="--w:22%;--c:var(--green)"><small>Завершено</small><b>02<span class="mono" style="font-size:14px;color:var(--muted)"> /09</span></b></div>
+    <div class="kpi" style="--w:11%;--c:var(--red)"><small>Критических</small><b style="color:var(--red)">01</b></div>
+    <div class="kpi" style="--w:22%;--c:var(--amber)"><small>Высокий риск</small><b style="color:var(--amber)">02</b></div>
+    <div class="kpi" style="--w:22%;--c:#e9d758"><small>Без исполнителя</small><b style="color:#e9d758">02</b></div>
+  </section>
+
+  <div class="main">
+    <section class="box">
+      <h2>Реестр рисков <span>СППР · 10 правил</span></h2>
+      <div class="t c1"><div class="id">КРИТ</div><div><b>3D-модель</b><div class="m">Громов К. И. · CAD3D · 48 ч · срок 07.12</div><div class="f"><i>R1</i>срок истёк 2 дн. назад</div><div class="f"><i>R2</i>перегрузка исполнителя 140%</div><div class="r">→ переназначить: Соколов А. В. (0%)</div></div><div class="act"><button class="p">Применить</button><button>Открыть</button></div></div>
+      <div class="t c2"><div class="id">ВЫС</div><div><b>Спецификация и подбор фурнитуры</b><div class="m">Миронова Е. Д. · DESIGN · 12 ч · срок 11.12</div><div class="f"><i>R4</i>предшественник просрочен: 3D-модель</div></div><div class="act"><button>Открыть</button></div></div>
+      <div class="t c2"><div class="id">ВЫС</div><div><b>Сборочные чертежи</b><div class="m">Громов К. И. · DESIGN · 40 ч · срок 21.12</div><div class="f"><i>R2</i>перегрузка исполнителя 140%</div><div class="f"><i>R4</i>каскадный риск</div><div class="r">→ переназначить: Соколов А. В. (0%)</div></div><div class="act"><button class="p">Применить</button><button>Открыть</button></div></div>
+      <div class="t c3"><div class="id">СРД</div><div><b>Карта раскроя</b><div class="m">не назначен · TECH · 16 ч · срок 17.12</div><div class="f"><i>R5</i>старт через 3 дн., исполнителя нет</div><div class="r">→ назначить: Белова Н. С. (0%)</div></div><div class="act"><button class="p">Применить</button><button>Открыть</button></div></div>
+    </section>
+
+    <div style="display:grid;gap:14px;align-content:start">
+      <section class="box">
+        <h2>Загрузка, 2 нед. <span>норма 100%</span></h2>
+        <div class="load">
+          <div class="lr" style="--c:var(--red)"><span>ГРОМОВ</span><div class="tr"><i style="width:100%"></i></div><span>140%</span></div>
+          <div class="lr" style="--c:var(--amber)"><span>МИРОНОВА</span><div class="tr"><i style="width:62%"></i></div><span>62%</span></div>
+          <div class="lr" style="--c:var(--green)"><span>ОРЛОВА</span><div class="tr"><i style="width:40%"></i></div><span>40%</span></div>
+          <div class="lr" style="--c:var(--green)"><span>СОКОЛОВ</span><div class="tr"><i style="width:8%"></i></div><span>8%</span></div>
+          <div class="lr" style="--c:var(--green)"><span>БЕЛОВА</span><div class="tr"><i style="width:1%"></i></div><span>0%</span></div>
+        </div>
+      </section>
+      <section class="box">
+        <h2>Эскиз узла: шкаф-купе <span>М 1:20</span></h2>
+        <div class="dr">
+          <svg viewBox="0 0 400 150" fill="none" stroke="currentColor" style="color:var(--cyan)" stroke-width="1.2">
+            <rect x="60" y="20" width="280" height="100"/><path d="M130 20v100M200 20v100M270 20v100"/><path d="M60 135h280M60 130v10M340 130v10" stroke="var(--amber)"/>
+            <path d="M345 20h12M345 120h12M351 20v100" stroke="var(--amber)"/>
+            <text x="196" y="147" fill="var(--amber)" stroke="none" font-size="9" font-family="monospace">2400</text><text x="362" y="74" fill="var(--amber)" stroke="none" font-size="9" font-family="monospace">2200</text>
+          </svg>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="stamp">
+    <div><small>Наименование</small>Шкаф-купе «Модерн»</div><div><small>Разраб.</small>Соколов А. В.</div><div><small>Лист</small>1 / 5</div>
+    <div><small>Подсистема</small>DesPM · управление процессом</div><div><small>Нормоконтр.</small>Орлова Т. П.</div><div><small>Масштаб</small>1:20</div>
+  </div>
+</div>
+<script>document.querySelector('[data-toggle]').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'light' ? 'dark' : 'light'; };</script>
+</body>
+</html>
