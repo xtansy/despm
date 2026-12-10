@@ -57,11 +57,19 @@ export const createLens = (
     w: el.offsetWidth,
     x: el.offsetLeft - lens.offsetLeft,
   });
+  const signature = () =>
+    items()
+      .map((el) => `${el.offsetLeft}:${el.offsetWidth}`)
+      .join('|');
+  let seen = '';
+  let seenCount = -1;
+
   const nearest = (cx: number) => {
-    let best = 0;
+    let best = idx;
     let bd = Infinity;
     items().forEach((el, i) => {
       const r = el.getBoundingClientRect();
+      if (!r.width) return;
       const d = Math.abs(r.left + r.width / 2 - cx);
       if (d < bd) {
         bd = d;
@@ -76,8 +84,13 @@ export const createLens = (
     lens.style.width = `${st.w}px`;
     lens.style.transform = `translate3d(${st.x}px,0,0) scale(${st.s * (1 + k)},${st.s * (1 - k * 0.7)})`;
   };
+  const place = () => {
+    Object.assign(st, { vw: 0, vx: 0, w: st.tw, x: st.tx });
+    draw();
+  };
   const jump = () => {
-    Object.assign(st, { s: st.ts, vs: 0, vw: 0, vx: 0, w: st.tw, x: st.tx });
+    place();
+    Object.assign(st, { s: st.ts, vs: 0 });
     draw();
   };
   const step = (now: number) => {
@@ -118,7 +131,7 @@ export const createLens = (
   };
   const aim = (i: number, instant?: boolean) => {
     const el = items()[i];
-    if (!el) return;
+    if (!el || !el.offsetWidth) return;
     const g = geom(el);
     st.tx = g.x;
     st.tw = g.w;
@@ -202,9 +215,21 @@ export const createLens = (
     },
     { signal },
   );
-  const observer = new ResizeObserver(() => aim(idx, true));
-  observer.observe(box);
 
+  const observer = new ResizeObserver(() => {
+    const next = signature();
+    const count = items().length;
+    if (next === seen && count === seenCount) return;
+    const structural = count !== seenCount;
+    seen = next;
+    seenCount = count;
+    aim(idx, !structural);
+  });
+  observer.observe(box);
+  window.addEventListener('resize', () => aim(idx, true), { signal });
+
+  seen = signature();
+  seenCount = items().length;
   aim(initial, true);
 
   return {
