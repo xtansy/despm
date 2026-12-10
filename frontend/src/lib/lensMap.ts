@@ -1,5 +1,8 @@
 const cache = new Map<string, string>();
 
+const SCALE = 46;
+const BEZEL = 13;
+
 export const lensMapUrl = (w: number, h: number): string => {
   const key = `${w}x${h}`;
   const hit = cache.get(key);
@@ -11,8 +14,6 @@ export const lensMapUrl = (w: number, h: number): string => {
   if (!ctx) return '';
   const img = ctx.createImageData(w, h);
   const r = h / 2;
-  const S = 46;
-  const bezel = 11;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const px = x - w / 2 + 0.5;
@@ -22,24 +23,21 @@ export const lensMapUrl = (w: number, h: number): string => {
       const ox = Math.max(qx, 0);
       const oy = Math.max(qy, 0);
       const inside = -(Math.hypot(ox, oy) + Math.min(Math.max(qx, qy), 0) - r);
-      let dx = -0.11 * px;
-      let dy = -0.11 * py;
-      if (inside >= 0 && inside < bezel) {
-        const t = 1 - inside / bezel;
-        const mag = 8 * t * t;
-        let nx = ox ? Math.sign(px) * ox : 0;
-        let ny = oy ? Math.sign(py) * oy : 0;
-        if (!ox && !oy) {
-          if (qx > qy) nx = Math.sign(px);
-          else ny = Math.sign(py);
-        }
+      let dx = 0;
+      let dy = 0;
+      if (inside >= 0 && inside < BEZEL) {
+        const t = 1 - inside / BEZEL;
+        const cap = ox > 0 && oy > 0 ? 1.6 : 1;
+        const mag = 10 * t * t * cap;
+        const nx = ox ? Math.sign(px) * ox : 0;
+        const ny = oy ? Math.sign(py) * oy : 0;
         const len = Math.hypot(nx, ny) || 1;
-        dx -= (nx / len) * mag;
-        dy -= (ny / len) * mag;
+        dx = -(nx / len) * mag;
+        dy = -(ny / len) * mag;
       }
       const o = (y * w + x) * 4;
-      img.data[o] = Math.max(0, Math.min(255, 128 + (dx / S) * 255));
-      img.data[o + 1] = Math.max(0, Math.min(255, 128 + (dy / S) * 255));
+      img.data[o] = Math.max(0, Math.min(255, 128 + (dx / SCALE) * 255));
+      img.data[o + 1] = Math.max(0, Math.min(255, 128 + (dy / SCALE) * 255));
       img.data[o + 2] = 128;
       img.data[o + 3] = 255;
     }

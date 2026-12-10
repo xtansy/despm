@@ -103,12 +103,16 @@ export const createLens = (
   };
 
   const draw = () => {
-    const k = 0.3 * (1 - Math.exp(-Math.abs(st.vx) / 1200));
+    const k =
+      0.3 * (1 - Math.exp(-Math.abs(st.vx) / 1200)) +
+      0.12 * Math.min(1, Math.abs(st.tx - st.x) / 420);
     const half = box.clientWidth / 2 || 1;
     const drift = (st.x + lens.offsetLeft + st.w / 2 - half) / half;
+    const lean = Math.max(-1, Math.min(1, st.vx / 1400));
     lens.style.width = `${st.w}px`;
-    lens.style.transform = `translate3d(${st.x}px,0,0) scale(${st.s * (1 + k)},${st.s * (1 - k * 0.7)})`;
+    lens.style.transform = `perspective(40rem) translate3d(${st.x}px,0,0) rotateY(${(lean * 4).toFixed(2)}deg) scale(${st.s * (1 + k)},${st.s * (1 - k * 0.7)})`;
     lens.style.setProperty('--lx', Math.max(-1, Math.min(1, drift)).toFixed(3));
+    box.style.setProperty('--mx', lean.toFixed(3));
   };
   const place = () => {
     Object.assign(st, { vw: 0, vx: 0, w: st.tw, x: st.tx });

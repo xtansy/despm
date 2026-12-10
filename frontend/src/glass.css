@@ -674,7 +674,9 @@ table.r td:first-child {
   color: var(--sec);
   cursor: pointer;
   border-radius: 6.1875rem;
-  transition: color 0.25s;
+  transition:
+    color 0.25s,
+    transform 0.25s var(--spring);
   -webkit-tap-highlight-color: transparent;
 }
 .tabbar [data-item][hidden] {
@@ -689,6 +691,9 @@ table.r td:first-child {
 .tabbar [data-item].on,
 .tabbar [data-item].hot {
   color: var(--acc);
+}
+.tabbar.pressed [data-item].hot {
+  transform: translateX(calc(var(--mx, 0) * -0.3rem));
 }
 .tabbar.pressed [data-item].hot svg {
   transform: scale(1.15);
@@ -717,6 +722,24 @@ table.r td:first-child {
     background 0.25s,
     box-shadow 0.25s;
 }
+.lens::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.35;
+  background: radial-gradient(
+    58% 55% at calc(50% + var(--lx) * 26%) 104%,
+    color-mix(in srgb, #fff 72%, var(--acc) 28%),
+    transparent 62%
+  );
+  transition: opacity 0.25s;
+}
+.pressed .lens::before {
+  opacity: 0.55;
+}
 .lens::after {
   content: '';
   position: absolute;
@@ -734,7 +757,7 @@ table.r td:first-child {
   background:
     radial-gradient(
       58% 130% at calc(50% - var(--lx) * 44%) 0%,
-      rgba(255, 255, 255, 0.72),
+      color-mix(in srgb, var(--acc) 34%, rgba(255, 255, 255, 0.7)),
       rgba(255, 255, 255, 0) 56%
     ),
     radial-gradient(
