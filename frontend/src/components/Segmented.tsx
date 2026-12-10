@@ -35,6 +35,7 @@ export const Segmented = <T extends string>({
           data-item
           key={option.value}
           role="tab"
+          tabIndex={i === index ? 0 : -1}
           type="button"
         >
           {option.label}

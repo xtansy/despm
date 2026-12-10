@@ -23,6 +23,9 @@ interface Spring {
   x: number;
 }
 
+const LEAD = 58 / 900;
+const EDGE = 6;
+
 export const createLens = (
   box: HTMLElement,
   { initial, onSelect, press }: LensOptions,
@@ -51,6 +54,14 @@ export const createLens = (
   let pressed = false;
   let drag = false;
   let startX = 0;
+  let px = 0;
+  let pvx = 0;
+  let lastX = 0;
+  let lastMove = 0;
+  let lo = 0;
+  let hi = 0;
+  let kxv = 300;
+  let cxv = 22;
 
   const items = () => [...box.querySelectorAll<HTMLElement>('[data-item]')];
   const geom = (el: HTMLElement) => ({
@@ -63,6 +74,18 @@ export const createLens = (
       .join('|');
   let seen = '';
   let seenCount = -1;
+
+  const bounds = () => {
+    const list = items();
+    if (!list.length) return;
+    lo = geom(list[0]).x - EDGE;
+    hi = geom(list[list.length - 1]).x + EDGE;
+  };
+  const clampX = (x: number) => Math.min(Math.max(x, lo), hi);
+  const tune = (d: number) => {
+    kxv = 520 - Math.min(Math.abs(d), 600) * 0.3666;
+    cxv = 2 * Math.sqrt(kxv) * 0.63;
+  };
 
   const nearest = (cx: number) => {
     let best = idx;
@@ -81,8 +104,11 @@ export const createLens = (
 
   const draw = () => {
     const k = 0.3 * (1 - Math.exp(-Math.abs(st.vx) / 1200));
+    const half = box.clientWidth / 2 || 1;
+    const drift = (st.x + lens.offsetLeft + st.w / 2 - half) / half;
     lens.style.width = `${st.w}px`;
     lens.style.transform = `translate3d(${st.x}px,0,0) scale(${st.s * (1 + k)},${st.s * (1 - k * 0.7)})`;
+    lens.style.setProperty('--lx', Math.max(-1, Math.min(1, drift)).toFixed(3));
   };
   const place = () => {
     Object.assign(st, { vw: 0, vx: 0, w: st.tw, x: st.tx });
@@ -96,8 +122,13 @@ export const createLens = (
   const step = (now: number) => {
     const dt = Math.min((now - st.last) / 1000, 1 / 30) || 1 / 60;
     st.last = now;
-    const kx = drag ? 900 : 300;
-    const cx = drag ? 58 : 22;
+    if (drag) {
+      pvx *= Math.exp(-dt / 0.06);
+      const lead = Math.max(-30, Math.min(30, pvx * LEAD));
+      st.tx = clampX(px - st.tw / 2 + lead);
+    }
+    const kx = drag ? 900 : kxv;
+    const cx = drag ? 58 : cxv;
     st.vx += (-kx * (st.x - st.tx) - cx * st.vx) * dt;
     st.x += st.vx * dt;
     st.vw += (-420 * (st.w - st.tw) - 26 * st.vw) * dt;
@@ -135,6 +166,8 @@ export const createLens = (
     const g = geom(el);
     st.tx = g.x;
     st.tw = g.w;
+    tune(g.x - st.x);
+    bounds();
     if (instant) jump();
     else go();
   };
@@ -144,6 +177,13 @@ export const createLens = (
     return i;
   };
   const clear = () => items().forEach((el) => el.classList.remove('hot'));
+  const select = (i: number) => {
+    if (i < 0 || i === committed) return;
+    committed = i;
+    idx = i;
+    aim(i);
+    onSelect(i);
+  };
 
   box.addEventListener(
     'pointerdown',
@@ -157,8 +197,16 @@ export const createLens = (
       pressed = true;
       drag = false;
       startX = e.clientX;
+      lastX = e.clientX;
+      lastMove = performance.now();
+      pvx = 0;
       box.classList.add('pressed');
       idx = mark(e.clientX);
+      px =
+        e.clientX -
+        box.getBoundingClientRect().left -
+        box.clientLeft -
+        lens.offsetLeft;
       aim(idx);
       st.ts = press;
       go();
@@ -171,13 +219,17 @@ export const createLens = (
       if (!pressed) return;
       if (!drag && Math.abs(e.clientX - startX) < 4) return;
       drag = true;
-      const b = box.getBoundingClientRect();
-      const list = items();
-      const first = geom(list[0]).x;
-      const last = geom(list[list.length - 1]).x;
-      const x =
-        e.clientX - b.left - box.clientLeft - lens.offsetLeft - st.tw / 2;
-      st.tx = Math.min(Math.max(x, first - 6), last + 6);
+      const now = performance.now();
+      const dt = Math.max(now - lastMove, 1) / 1000;
+      pvx += ((e.clientX - lastX) / dt - pvx) * 0.5;
+      lastMove = now;
+      lastX = e.clientX;
+      px =
+        e.clientX -
+        box.getBoundingClientRect().left -
+        box.clientLeft -
+        lens.offsetLeft;
+      st.tx = clampX(px - st.tw / 2 + Math.max(-30, Math.min(30, pvx * LEAD)));
       mark(e.clientX);
       go();
     },
@@ -205,13 +257,27 @@ export const createLens = (
     'click',
     (e) => {
       if (e.detail !== 0) return;
-      const i = items().findIndex((el) => el.contains(e.target as Node));
-      if (i >= 0 && i !== committed) {
-        committed = i;
-        idx = i;
-        aim(i);
-        onSelect(i);
-      }
+      select(items().findIndex((el) => el.contains(e.target as Node)));
+    },
+    { signal },
+  );
+  box.addEventListener(
+    'keydown',
+    (e) => {
+      const list = items();
+      const at = list.indexOf(document.activeElement as HTMLElement);
+      if (at < 0) return;
+      const last = list.length - 1;
+      let next = -1;
+      if (e.key === 'ArrowRight') next = Math.min(at + 1, last);
+      else if (e.key === 'ArrowLeft') next = Math.max(at - 1, 0);
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = last;
+      if (next < 0) return;
+      e.preventDefault();
+      if (next === at) return;
+      list[next].focus();
+      select(next);
     },
     { signal },
   );

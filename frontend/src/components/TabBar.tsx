@@ -37,6 +37,7 @@ export const TabBar = ({ items, onChange, value }: TabBarProps) => {
           data-item
           key={item.id}
           role="tab"
+          tabIndex={i === index ? 0 : -1}
           type="button"
         >
           {item.icon}
