@@ -5,10 +5,10 @@
   "scripts": {
     "build": "npm run build --prefix backend && npm run build --prefix frontend",
     "build:backend": "npm run build --prefix backend",
-    "build:demo": "npm run build:demo --prefix frontend",
-    "dev:chromium": "node ./scripts/dev-chromium.mjs",
-    "dev:chromium:demo": "VITE_DEMO=1 node ./scripts/dev-chromium.mjs",
-    "dev:demo": "npm run dev:demo --prefix frontend",
+    "build:front": "npm run build:demo --prefix frontend",
+    "dev:all:chromium": "node ./scripts/dev-chromium.mjs",
+    "dev:front:chromium": "VITE_DEMO=1 node ./scripts/dev-chromium.mjs",
+    "dev:front": "npm run dev:demo --prefix frontend",
     "install:all": "npm ci --prefix backend && npm ci --prefix frontend"
   }
 }
